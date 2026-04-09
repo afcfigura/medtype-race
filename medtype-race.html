@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedType Race</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0a0e17;--bg2:#111827;--bg3:#1a2234;--card:#151d2e;
+--text:#e8ecf4;--text2:#8899b4;--text3:#4a5a78;
+--accent:#00e5a0;--accent2:#00c98b;--accent3:#003d2c;
+--purple:#8b5cf6;--purple2:#6d3ef0;--purple3:#1e1245;
+--coral:#ff6b6b;--coral2:#ff4757;
+--blue:#3b82f6;--amber:#f59e0b;--pink:#ec4899;
+--gold:#ffd700;--silver:#c0c0c0;--bronze:#cd7f32;
+}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overflow-x:hidden}
+.grain{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;opacity:.03;z-index:9999;
+background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.container{max-width:900px;margin:0 auto;padding:1.5rem}
+header{text-align:center;padding:2rem 0 1rem}
+.logo{font-size:2.8rem;font-weight:800;letter-spacing:-2px;background:linear-gradient(135deg,var(--accent),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:.25rem}
+.logo span{font-family:'DM Mono',monospace;font-weight:500;font-size:2rem}
+.tagline{color:var(--text2);font-size:.95rem;font-weight:300;letter-spacing:1px}
+.screen{display:none}.screen.active{display:block}
+
+/* CONFIG WARNING */
+.config-warning{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:12px;padding:1.25rem;margin:1rem 0;text-align:center}
+.config-warning h3{color:var(--amber);font-size:1rem;margin-bottom:.5rem}
+.config-warning p{color:var(--text2);font-size:.85rem;line-height:1.5}
+.config-warning code{background:var(--bg2);padding:.15rem .4rem;border-radius:4px;font-family:'DM Mono',monospace;font-size:.8rem}
+
+/* ROLE SELECT + LOBBY */
+.role-select{display:flex;gap:1rem;margin-top:1.5rem;flex-wrap:wrap}
+.role-btn{flex:1;min-width:200px;background:var(--card);border:2px solid rgba(255,255,255,.08);border-radius:16px;padding:2rem 1.5rem;cursor:pointer;text-align:center;transition:all .3s}
+.role-btn:hover{border-color:var(--accent);background:rgba(0,229,160,.03)}
+.role-icon{font-size:2rem;margin-bottom:.75rem}
+.role-btn h4{font-size:1.2rem;font-weight:600;margin-bottom:.5rem}
+.role-btn p{color:var(--text2);font-size:.85rem;line-height:1.5}
+
+.lobby-card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:2rem;margin-top:1.5rem}
+.lobby-card h3{font-size:1.1rem;font-weight:500;color:var(--text2);margin-bottom:1rem;letter-spacing:.5px}
+
+.room-code-display{text-align:center;margin:1.5rem 0;padding:1.5rem;background:var(--bg2);border-radius:16px;border:2px dashed rgba(0,229,160,.3)}
+.room-code-display .label{font-size:.8rem;color:var(--text3);text-transform:uppercase;letter-spacing:2px;margin-bottom:.5rem}
+.room-code-display .code{font-family:'DM Mono',monospace;font-size:3rem;font-weight:700;color:var(--accent);letter-spacing:8px;user-select:all}
+.room-code-display .hint{font-size:.8rem;color:var(--text2);margin-top:.5rem}
+
+.input-group{margin:1rem 0}
+.input-group label{display:block;font-size:.8rem;color:var(--text3);margin-bottom:.4rem;text-transform:uppercase;letter-spacing:1px;font-weight:500}
+.input-group input,.input-group select{width:100%;background:var(--bg2);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:.7rem 1rem;color:var(--text);font-family:'Outfit',sans-serif;font-size:.95rem;outline:none;transition:border .2s}
+.input-group input:focus{border-color:var(--accent)}
+
+.players-list{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+.player-chip{display:flex;align-items:center;gap:.5rem;padding:.5rem 1rem;border-radius:20px;font-size:.9rem;font-weight:500;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);animation:chipIn .3s ease}
+.player-chip .dot{width:10px;height:10px;border-radius:50%}
+@keyframes chipIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+
+.settings-row{display:flex;gap:1.5rem;margin:1rem 0;flex-wrap:wrap}
+.setting{flex:1;min-width:140px}
+.setting label{display:block;font-size:.8rem;color:var(--text3);margin-bottom:.4rem;text-transform:uppercase;letter-spacing:1px;font-weight:500}
+.setting select{width:100%;background:var(--bg2);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:.6rem .8rem;color:var(--text);font-family:'Outfit',sans-serif;font-size:.9rem;outline:none}
+.setting select option{background:var(--bg2)}
+
+.btn{padding:.8rem 2rem;border:none;border-radius:12px;font-family:'Outfit',sans-serif;font-size:1rem;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.5px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--bg);box-shadow:0 4px 24px rgba(0,229,160,.25)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 32px rgba(0,229,160,.35)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-secondary{background:rgba(255,255,255,.06);color:var(--text);border:1px solid rgba(255,255,255,.1)}
+.btn-secondary:hover{background:rgba(255,255,255,.1)}
+.btn-row{display:flex;gap:.75rem;justify-content:center;margin-top:1.5rem;flex-wrap:wrap}
+
+/* GAME */
+.game-hud{display:flex;justify-content:space-between;align-items:center;padding:1rem 0;flex-wrap:wrap;gap:.5rem}
+.round-badge{background:var(--purple3);color:var(--purple);padding:.4rem 1rem;border-radius:20px;font-size:.85rem;font-weight:600;border:1px solid rgba(139,92,246,.2)}
+.timer{font-family:'DM Mono',monospace;font-size:1.4rem;color:var(--accent);font-weight:500}
+.timer.warning{color:var(--coral)}
+
+.race-track{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:2rem;margin:1rem 0;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.category-label{font-size:.75rem;text-transform:uppercase;letter-spacing:2px;color:var(--text3);margin-bottom:.75rem;font-weight:500}
+.target-word{font-family:'DM Mono',monospace;font-size:2.4rem;font-weight:500;letter-spacing:2px;margin-bottom:.25rem;text-align:center;line-height:1.3;word-break:break-word}
+.target-word .correct{color:var(--accent)}
+.target-word .current{color:#fff;border-bottom:2px solid var(--accent);padding-bottom:2px}
+.target-word .upcoming{color:var(--text3)}
+.target-word .wrong{color:var(--coral);text-decoration:underline}
+.definition{color:var(--text2);font-size:.85rem;margin-top:.75rem;font-style:italic;text-align:center;max-width:500px}
+
+.type-input{width:100%;max-width:500px;background:var(--bg);border:2px solid rgba(255,255,255,.08);border-radius:12px;padding:1rem 1.25rem;color:var(--text);font-family:'DM Mono',monospace;font-size:1.2rem;outline:none;text-align:center;margin-top:1.25rem;transition:border .2s}
+.type-input:focus{border-color:var(--accent)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+.live-results{margin-top:1.25rem;width:100%;max-width:600px}
+.live-result-row{display:flex;align-items:center;gap:.6rem;padding:.5rem .75rem;border-radius:10px;margin-bottom:.35rem;background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.1);animation:resultIn .4s ease}
+@keyframes resultIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+.live-result-row .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.live-result-row .pname{font-weight:500;font-size:.9rem;flex:1}
+.live-result-row .ptime{font-family:'DM Mono',monospace;font-size:.85rem;color:var(--accent)}
+.live-result-row .rank-num{font-weight:700;font-size:.85rem;color:var(--amber);width:24px;text-align:center}
+
+.host-view-label{display:inline-block;background:var(--purple3);color:var(--purple);padding:.25rem .75rem;border-radius:8px;font-size:.75rem;font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.player-count-badge{display:inline-block;background:rgba(0,229,160,.1);color:var(--accent);padding:.25rem .75rem;border-radius:8px;font-size:.75rem;font-weight:600}
+
+.player-done-msg{text-align:center;margin-top:1.5rem;padding:1.5rem;background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.15);border-radius:12px}
+.player-done-msg .time-result{font-family:'DM Mono',monospace;font-size:2rem;color:var(--accent);font-weight:600}
+.player-done-msg .sub{color:var(--text2);font-size:.9rem;margin-top:.25rem}
+.player-done-msg.failed .time-result{color:var(--coral)}
+
+/* SCOREBOARD */
+.scoreboard{margin:1rem 0}
+.score-row{display:flex;align-items:center;gap:1rem;padding:1rem 1.25rem;background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:12px;margin-bottom:.5rem}
+.score-row.first{border-color:rgba(255,215,0,.25);background:linear-gradient(135deg,rgba(255,215,0,.05),transparent)}
+.rank{font-size:1.5rem;width:40px;text-align:center}
+.score-info{flex:1}
+.score-name{font-weight:600;font-size:1rem}
+.score-details{color:var(--text2);font-size:.8rem;margin-top:.15rem;font-family:'DM Mono',monospace}
+.score-points{font-family:'DM Mono',monospace;font-size:1.3rem;font-weight:600;color:var(--accent)}
+
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:1rem;margin:2rem 0;padding:0 1rem}
+.podium-spot{text-align:center;border-radius:12px 12px 0 0;padding:1rem .75rem;min-width:100px}
+.podium-spot.p1{background:linear-gradient(to top,rgba(255,215,0,.08),rgba(255,215,0,.02));border:1px solid rgba(255,215,0,.15);height:180px;order:2}
+.podium-spot.p2{background:linear-gradient(to top,rgba(192,192,192,.06),transparent);border:1px solid rgba(192,192,192,.1);height:140px;order:1}
+.podium-spot.p3{background:linear-gradient(to top,rgba(205,127,50,.06),transparent);border:1px solid rgba(205,127,50,.1);height:110px;order:3}
+.podium-rank{font-size:2rem;margin-bottom:.25rem}
+.podium-name{font-weight:600;font-size:.95rem;margin-bottom:.15rem}
+.podium-score{font-family:'DM Mono',monospace;font-size:1.1rem;color:var(--accent)}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem;margin:1.5rem 0}
+.stat-card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:1rem;text-align:center}
+.stat-value{font-family:'DM Mono',monospace;font-size:1.5rem;font-weight:600;color:var(--accent)}
+.stat-label{font-size:.75rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-top:.25rem}
+
+.word-review{margin:1.5rem 0}
+.word-review h3{font-size:1rem;color:var(--text2);margin-bottom:.75rem;font-weight:500}
+.review-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.5rem}
+.review-item{background:var(--bg2);border-radius:8px;padding:.75rem;font-size:.85rem}
+.review-item .term{font-family:'DM Mono',monospace;font-weight:500;color:var(--purple);margin-bottom:.25rem}
+.review-item .def{color:var(--text2);font-size:.8rem;line-height:1.4}
+
+.pulse{animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.countdown-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(10,14,23,.9);display:none;align-items:center;justify-content:center;z-index:100;flex-direction:column}
+.countdown-number{font-size:8rem;font-weight:800;color:var(--accent);animation:countPulse .5s ease}
+.countdown-sub{color:var(--text2);font-size:1.1rem;margin-top:1rem}
+@keyframes countPulse{from{transform:scale(1.5);opacity:0}to{transform:scale(1);opacity:1}}
+
+.error-toast{position:fixed;top:1rem;left:50%;transform:translateX(-50%);background:var(--coral);color:#fff;padding:.75rem 1.5rem;border-radius:10px;font-weight:500;z-index:200;display:none;font-size:.9rem}
+
+@media(max-width:600px){
+.logo{font-size:2rem}.logo span{font-size:1.5rem}
+.target-word{font-size:1.6rem}
+.room-code-display .code{font-size:2rem;letter-spacing:4px}
+.podium-spot{min-width:80px}
+.podium-spot.p1{height:140px}.podium-spot.p2{height:110px}.podium-spot.p3{height:90px}
+.role-select{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="error-toast" id="errorToast"></div>
+
+<div class="container">
+<header>
+<div class="logo">Med<span>Type</span> Race</div>
+<div class="tagline">Multiplayer medical typing challenge</div>
+</header>
+
+<!-- ROLE SELECT -->
+<div id="roleScreen" class="screen active">
+<div id="configWarning" class="config-warning" style="display:none">
+<h3>Firebase not configured</h3>
+<p>Open this file in a text editor and replace the placeholder values in the <code>firebaseConfig</code> section near the bottom. See the setup guide for instructions.</p>
+</div>
+<div class="role-select">
+<div class="role-btn" onclick="selectRole('host')">
+<div class="role-icon">📺</div>
+<h4>Host game</h4>
+<p>Share your screen on Teams. Players join with a room code. You control the rounds.</p>
+</div>
+<div class="role-btn" onclick="selectRole('player')">
+<div class="role-icon">⌨️</div>
+<h4>Join game</h4>
+<p>Enter the room code from the host's screen and type on your own device.</p>
+</div>
+</div>
+</div>
+
+<!-- HOST SETUP -->
+<div id="hostSetup" class="screen">
+<div class="lobby-card">
+<div class="room-code-display">
+<div class="label">Share this room code</div>
+<div class="code" id="roomCode"></div>
+<div class="hint">Players open this same page and enter the code to join</div>
+</div>
+<h3 style="margin-top:1.5rem">Players joined</h3>
+<div class="players-list" id="hostPlayersList"><span class="pulse" style="color:var(--text3)">Waiting for players...</span></div>
+</div>
+<div class="lobby-card">
+<h3>Game settings</h3>
+<div class="settings-row">
+<div class="setting"><label>Rounds</label>
+<select id="roundsSetting"><option value="3">3</option><option value="5" selected>5</option><option value="8">8</option><option value="10">10</option></select></div>
+<div class="setting"><label>Difficulty</label>
+<select id="difficultySetting"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></div>
+<div class="setting"><label>Time limit</label>
+<select id="timeSetting"><option value="15">15s</option><option value="20" selected>20s</option><option value="30">30s</option><option value="0">None</option></select></div>
+</div>
+</div>
+<div class="btn-row">
+<button class="btn btn-primary" id="hostStartBtn" onclick="hostStartGame()" disabled>Start race</button>
+</div>
+</div>
+
+<!-- PLAYER JOIN -->
+<div id="playerJoin" class="screen">
+<div class="lobby-card">
+<h3>Join a game</h3>
+<div class="input-group"><label>Room code</label>
+<input type="text" id="joinCodeInput" placeholder="Enter 4-letter code" maxlength="4" style="text-transform:uppercase;font-family:'DM Mono',monospace;font-size:1.5rem;text-align:center;letter-spacing:4px"></div>
+<div class="input-group"><label>Your name</label>
+<input type="text" id="joinNameInput" placeholder="Enter your name" maxlength="20"></div>
+<div class="btn-row">
+<button class="btn btn-secondary" onclick="showScreen('roleScreen')">Back</button>
+<button class="btn btn-primary" onclick="joinGame()">Join</button>
+</div>
+</div>
+</div>
+
+<!-- PLAYER WAITING -->
+<div id="playerWaiting" class="screen">
+<div class="lobby-card" style="text-align:center">
+<h3 style="color:var(--accent)">You're in!</h3>
+<p style="color:var(--text2);margin:.75rem 0">Waiting for the host to start...</p>
+<div class="players-list" id="playerWaitingList" style="justify-content:center"></div>
+</div>
+</div>
+
+<!-- HOST GAME -->
+<div id="hostGame" class="screen">
+<div class="game-hud">
+<div class="round-badge" id="hRoundBadge">Round 1 / 5</div>
+<div><span class="host-view-label">Host view</span> <span class="player-count-badge" id="hPlayerCount"></span></div>
+<div class="timer" id="hTimer">20.0s</div>
+</div>
+<div class="race-track">
+<div class="category-label" id="hCategory"></div>
+<div class="target-word" id="hTargetWord"></div>
+<div class="definition" id="hDefinition"></div>
+<div class="live-results" id="hLiveResults"></div>
+</div>
+<div class="scoreboard" id="hScoreboard"></div>
+<div class="btn-row" id="hControls" style="display:none">
+<button class="btn btn-primary" id="hNextBtn" onclick="hostNextRound()">Next round</button>
+</div>
+</div>
+
+<!-- PLAYER GAME -->
+<div id="playerGame" class="screen">
+<div class="game-hud">
+<div class="round-badge" id="pRoundBadge">Round 1 / 5</div>
+<div class="timer" id="pTimer">20.0s</div>
+</div>
+<div class="race-track" id="pRaceTrack">
+<div class="category-label" id="pCategory"></div>
+<div class="target-word" id="pTargetWord"></div>
+<div class="definition" id="pDefinition"></div>
+<input type="text" class="type-input" id="pTypeInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type here...">
+</div>
+<div class="player-done-msg" id="pDoneMsg" style="display:none">
+<div class="time-result" id="pTimeResult"></div>
+<div class="sub" id="pDoneSub"></div>
+</div>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="screen">
+<div style="text-align:center;margin:1rem 0"><h2 style="font-size:1.8rem;font-weight:700">Race complete!</h2></div>
+<div class="podium" id="podium"></div>
+<div class="scoreboard" id="finalScoreboard"></div>
+<div class="stats-grid" id="statsGrid"></div>
+<div class="word-review"><h3>Terms you encountered</h3><div class="review-grid" id="reviewGrid"></div></div>
+<div class="btn-row">
+<button class="btn btn-secondary" onclick="location.reload()">New game</button>
+<button class="btn btn-primary" id="rematchBtn" style="display:none" onclick="hostRematch()">Rematch</button>
+</div>
+</div>
+
+<div class="countdown-overlay" id="countdownOverlay">
+<div class="countdown-number" id="countdownNumber"></div>
+<div class="countdown-sub" id="countdownSub"></div>
+</div>
+</div>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// ============================================================
+//  FIREBASE CONFIG — REPLACE THESE VALUES WITH YOUR OWN
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyCh6uXjtqKjkLHWVw0us2vjNmpjW84cetE",
+  authDomain: "medical-typing-race-b875f.firebaseapp.com",
+  databaseURL: "https://medical-typing-race-b875f-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "medical-typing-race-b875f",
+  storageBucket: "medical-typing-race-b875f.firebasestorage.app",
+  messagingSenderId: "790977387344",
+  appId: "1:790977387344:web:463378ec7e815d08b66a55"
+};
+// ============================================================
+
+let fbReady = false;
+let db = null;
+try {
+  if (!firebaseConfig.apiKey.startsWith('YOUR')) {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    fbReady = true;
+  }
+} catch(e) { console.error('Firebase init failed', e); }
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (!fbReady) document.getElementById('configWarning').style.display = 'block';
+});
+
+// ============================================================
+//  WORD BANK
+// ============================================================
+const COLORS = ['#00e5a0','#8b5cf6','#3b82f6','#f59e0b','#ec4899','#ff6b6b','#06b6d4','#a3e635','#f472b6','#34d399'];
+const WORDS={
+easy:[
+{term:"TACHYCARDIA",def:"Abnormally rapid heart rate, typically over 100 bpm.",cat:"Cardiology"},
+{term:"HYPOXIA",def:"Deficiency of oxygen reaching the tissues.",cat:"Respiratory"},
+{term:"ANAEMIA",def:"Lower than normal number of red blood cells.",cat:"Haematology"},
+{term:"DYSPNOEA",def:"Difficult or laboured breathing.",cat:"Respiratory"},
+{term:"OEDEMA",def:"Swelling caused by excess fluid in tissues.",cat:"General Medicine"},
+{term:"EMBOLISM",def:"Obstruction of an artery by a clot or foreign material.",cat:"Vascular"},
+{term:"BIOPSY",def:"Examination of tissue removed for diagnostic purposes.",cat:"Pathology"},
+{term:"PYREXIA",def:"Raised body temperature; fever.",cat:"General Medicine"},
+{term:"BRADYCARDIA",def:"Abnormally slow heart rate, below 60 bpm.",cat:"Cardiology"},
+{term:"SEPSIS",def:"Life-threatening organ dysfunction from dysregulated infection response.",cat:"Infectious Disease"},
+{term:"FIBROSIS",def:"Thickening and scarring of connective tissue.",cat:"Pathology"},
+{term:"STENOSIS",def:"Abnormal narrowing of a passage in the body.",cat:"General Medicine"},
+{term:"ISCHAEMIA",def:"Inadequate blood supply to an organ or body part.",cat:"Vascular"},
+{term:"ANAPHYLAXIS",def:"Severe, potentially life-threatening allergic reaction.",cat:"Immunology"},
+{term:"DIURETIC",def:"A substance promoting increased urine production.",cat:"Pharmacology"},
+{term:"ANTIBIOTIC",def:"A medicine that inhibits growth of microorganisms.",cat:"Pharmacology"},
+{term:"PATHOGEN",def:"A microorganism that can cause disease.",cat:"Microbiology"},
+{term:"HAEMATOMA",def:"A solid swelling of clotted blood within tissues.",cat:"Haematology"},
+{term:"PROGNOSIS",def:"The likely course or outcome of a disease.",cat:"General Medicine"},
+{term:"SYNDROME",def:"A group of symptoms consistently occurring together.",cat:"General Medicine"}
+],
+medium:[
+{term:"THROMBOCYTOPENIA",def:"Condition of low blood platelet count.",cat:"Haematology"},
+{term:"BRONCHOSCOPY",def:"Examination of airways using a flexible instrument.",cat:"Respiratory"},
+{term:"PHARMACOKINETICS",def:"Study of how drugs move through the body.",cat:"Pharmacology"},
+{term:"PNEUMOTHORAX",def:"Air collection in the pleural space.",cat:"Respiratory"},
+{term:"GLOMERULONEPHRITIS",def:"Inflammation of the kidney's glomeruli.",cat:"Nephrology"},
+{term:"IMMUNOGLOBULIN",def:"Proteins that function as antibodies.",cat:"Immunology"},
+{term:"ERYTHROPOIETIN",def:"Hormone stimulating red blood cell production.",cat:"Haematology"},
+{term:"ATHEROSCLEROSIS",def:"Build-up of fats and cholesterol in artery walls.",cat:"Cardiology"},
+{term:"CORTICOSTEROID",def:"Steroid hormones involved in stress and immune response.",cat:"Pharmacology"},
+{term:"CHOLECYSTECTOMY",def:"Surgical removal of the gallbladder.",cat:"Surgery"},
+{term:"METASTASIS",def:"Spread of cancer cells to distant organs.",cat:"Oncology"},
+{term:"ANTICOAGULANT",def:"Substance preventing blood coagulation.",cat:"Pharmacology"},
+{term:"HAEMOGLOBIN",def:"Iron-containing oxygen-carrying protein in red blood cells.",cat:"Haematology"},
+{term:"SPIROMETRY",def:"Test measuring volume and speed of breathing.",cat:"Respiratory"},
+{term:"ANGIOPLASTY",def:"Surgical repair or unblocking of a blood vessel.",cat:"Cardiology"},
+{term:"ENDOSCOPY",def:"Procedure using a camera to examine the digestive tract.",cat:"Gastroenterology"},
+{term:"LYMPHADENOPATHY",def:"Enlargement or disease of lymph nodes.",cat:"Haematology"},
+{term:"CYTOKINE STORM",def:"Excessive uncontrolled release of pro-inflammatory cytokines.",cat:"Immunology"},
+{term:"MYOCARDIAL INFARCTION",def:"Death of heart muscle due to loss of blood supply.",cat:"Cardiology"},
+{term:"ELECTROENCEPHALOGRAPHY",def:"Recording of electrical brain activity along the scalp.",cat:"Neurology"}
+],
+hard:[
+{term:"RHABDOMYOLYSIS",def:"Rapid breakdown of skeletal muscle tissue.",cat:"Emergency Medicine"},
+{term:"HAEMOCHROMATOSIS",def:"Hereditary condition causing excessive iron absorption.",cat:"Gastroenterology"},
+{term:"IMMUNOHISTOCHEMISTRY",def:"Technique using antibodies to detect tissue antigens.",cat:"Pathology"},
+{term:"CHOLEDOCHOLITHIASIS",def:"Gallstones in the common bile duct.",cat:"Gastroenterology"},
+{term:"PLASMAPHERESIS",def:"Therapeutic removal and replacement of blood plasma.",cat:"Haematology"},
+{term:"SPONDYLOARTHROPATHY",def:"Inflammatory diseases affecting the spine and sacroiliac joints.",cat:"Rheumatology"},
+{term:"ECHOCARDIOGRAPHY",def:"Ultrasound imaging of heart structure and function.",cat:"Cardiology"},
+{term:"PHEOCHROMOCYTOMA",def:"Rare adrenal tumour causing excess catecholamine production.",cat:"Endocrinology"},
+{term:"MYELODYSPLASTIC SYNDROME",def:"Cancers where immature blood cells fail to mature.",cat:"Haematology"},
+{term:"ACETYLCHOLINESTERASE",def:"Enzyme breaking down acetylcholine at synapses.",cat:"Neurology"},
+{term:"GASTROESOPHAGEAL REFLUX",def:"Chronic condition where stomach acid flows back into the oesophagus.",cat:"Gastroenterology"},
+{term:"CRYOGLOBULINAEMIA",def:"Abnormal immunoglobulins precipitating at low temperatures.",cat:"Rheumatology"},
+{term:"POLYMERASE CHAIN REACTION",def:"Lab technique for amplifying a specific DNA segment.",cat:"Molecular Biology"},
+{term:"BRONCHIOLOALVEOLAR",def:"Relating to the terminal bronchioles and alveoli.",cat:"Respiratory"},
+{term:"CHOLANGIOPANCREATOGRAPHY",def:"Imaging of bile ducts and pancreatic duct.",cat:"Gastroenterology"},
+{term:"PHOSPHODIESTERASE INHIBITOR",def:"Drug blocking phosphodiesterase enzymes in cell signalling.",cat:"Pharmacology"},
+{term:"ANTIPHOSPHOLIPID SYNDROME",def:"Autoimmune condition causing blood clots.",cat:"Rheumatology"},
+{term:"HYPERSENSITIVITY PNEUMONITIS",def:"Lung inflammation from inhaling organic dusts.",cat:"Respiratory"},
+{term:"ERYTHROCYTE SEDIMENTATION RATE",def:"Blood test measuring how quickly red blood cells settle.",cat:"Pathology"},
+{term:"THROMBOTIC THROMBOCYTOPENIC PURPURA",def:"Rare blood disorder causing clots in small vessels.",cat:"Haematology"}
+]};
+
+// ============================================================
+//  GLOBALS
+// ============================================================
+let role=null, roomCode='', playerName='', playerId='';
+let listeners=[];
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function genId(){return Math.random().toString(36).substr(2,8)}
+function genRoom(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ2346789';let r='';for(let i=0;i<4;i++)r+=c[Math.floor(Math.random()*c.length)];return r}
+function showError(msg){const t=document.getElementById('errorToast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',3500)}
+function detachListeners(){listeners.forEach(fn=>fn());listeners=[]}
+function onVal(ref,cb){ref.on('value',cb);listeners.push(()=>ref.off('value',cb))}
+
+// ============================================================
+//  ROLE SELECT
+// ============================================================
+function selectRole(r){
+  if(!fbReady){showError('Firebase is not configured. See the setup guide.');return}
+  role=r;
+  if(r==='host'){roomCode=genRoom();document.getElementById('roomCode').textContent=roomCode;showScreen('hostSetup');initHostRoom()}
+  else showScreen('playerJoin');
+}
+
+// ============================================================
+//  HOST
+// ============================================================
+let hostTimerRAF=null;
+
+async function initHostRoom(){
+  await db.ref('rooms/'+roomCode).set({phase:'lobby',players:{},settings:{rounds:5,difficulty:'medium',timeLimit:20},round:0,currentWord:null,usedWords:[]});
+  onVal(db.ref('rooms/'+roomCode+'/players'),snap=>{
+    const players=snap.val()||{};
+    const list=Object.values(players);
+    const el=document.getElementById('hostPlayersList');
+    if(list.length===0){el.innerHTML='<span class="pulse" style="color:var(--text3)">Waiting for players...</span>';document.getElementById('hostStartBtn').disabled=true;return}
+    el.innerHTML=list.map((p,i)=>`<div class="player-chip"><div class="dot" style="background:${COLORS[i%COLORS.length]}"></div>${p.name}</div>`).join('');
+    document.getElementById('hostStartBtn').disabled=list.length<2;
+  });
+}
+
+async function hostStartGame(){
+  const settings={rounds:+document.getElementById('roundsSetting').value,difficulty:document.getElementById('difficultySetting').value,timeLimit:+document.getElementById('timeSetting').value};
+  await db.ref('rooms/'+roomCode+'/settings').set(settings);
+  await db.ref('rooms/'+roomCode+'/round').set(0);
+  await db.ref('rooms/'+roomCode+'/usedWords').set([]);
+  showScreen('hostGame');
+  hostNextRound();
+}
+
+async function hostNextRound(){
+  const snap=await db.ref('rooms/'+roomCode).once('value');
+  const room=snap.val();
+  const settings=room.settings;
+  const players=room.players||{};
+  const usedWords=room.usedWords||[];
+  const round=(room.round||0)+1;
+
+  if(round>settings.rounds){hostShowResults();return}
+
+  // Pick word
+  const pool=WORDS[settings.difficulty].filter(w=>!usedWords.includes(w.term));
+  const word=pool.length>0?pool[Math.floor(Math.random()*pool.length)]:WORDS[settings.difficulty][Math.floor(Math.random()*WORDS[settings.difficulty].length)];
+  usedWords.push(word.term);
+
+  // Clear results
+  await db.ref('rooms/'+roomCode+'/results/'+round).remove();
+
+  await db.ref('rooms/'+roomCode).update({round,currentWord:word,usedWords,phase:'playing',roundStartTime:firebase.database.ServerValue.TIMESTAMP});
+
+  // UI
+  const pCount=Object.keys(players).length;
+  document.getElementById('hRoundBadge').textContent=`Round ${round} / ${settings.rounds}`;
+  document.getElementById('hPlayerCount').textContent=pCount+' player'+(pCount!==1?'s':'');
+  document.getElementById('hCategory').textContent=word.cat;
+  document.getElementById('hTargetWord').innerHTML=`<span class="upcoming">${word.term}</span>`;
+  document.getElementById('hDefinition').textContent=word.def;
+  document.getElementById('hLiveResults').innerHTML='';
+  document.getElementById('hControls').style.display='none';
+
+  // Timer
+  const startTime=Date.now();
+  cancelAnimationFrame(hostTimerRAF);
+  function tickTimer(){
+    if(settings.timeLimit===0){document.getElementById('hTimer').textContent='∞';hostTimerRAF=requestAnimationFrame(tickTimer);return}
+    const left=Math.max(0,settings.timeLimit-(Date.now()-startTime)/1000);
+    const el=document.getElementById('hTimer');
+    el.textContent=left.toFixed(1)+'s';
+    el.classList.toggle('warning',left<5);
+    if(left>0)hostTimerRAF=requestAnimationFrame(tickTimer);
+    else{el.textContent='0.0s';hostEndRound()}
+  }
+  tickTimer();
+
+  // Listen for results
+  detachListeners();
+  onVal(db.ref('rooms/'+roomCode+'/results/'+round),snap=>{
+    const res=snap.val()||{};
+    const entries=Object.values(res).sort((a,b)=>a.time-b.time);
+    renderHostLiveResults(entries,players);
+    if(entries.length>=Object.keys(players).length)hostEndRound();
+  });
+}
+
+function renderHostLiveResults(entries,players){
+  const pArr=Object.entries(players||{});
+  const el=document.getElementById('hLiveResults');
+  const medals=['🥇','🥈','🥉'];
+  el.innerHTML=entries.map((r,i)=>{
+    const pi=pArr.findIndex(([id])=>id===r.playerId);
+    const color=COLORS[(pi>=0?pi:0)%COLORS.length];
+    return `<div class="live-result-row"><span class="rank-num">${medals[i]||'#'+(i+1)}</span><div class="dot" style="background:${color}"></div><span class="pname">${r.playerName}</span><span class="ptime">${r.completed?r.time.toFixed(2)+'s':'DNF'}</span></div>`;
+  }).join('');
+}
+
+let roundEnded=false;
+async function hostEndRound(){
+  if(roundEnded)return;roundEnded=true;
+  cancelAnimationFrame(hostTimerRAF);
+  detachListeners();
+  await db.ref('rooms/'+roomCode+'/phase').set('roundEnd');
+
+  // Score
+  const snap=await db.ref('rooms/'+roomCode).once('value');
+  const room=snap.val();
+  const round=room.round;
+  const results=room.results&&room.results[round]?Object.values(room.results[round]):[];
+  const players=room.players||{};
+  results.sort((a,b)=>{if(a.completed&&!b.completed)return -1;if(!a.completed&&b.completed)return 1;return a.time-b.time});
+
+  let firstDone=true;
+  for(const r of results){
+    if(!r.completed)continue;
+    const pts=Math.max(10,Math.round(1000/r.time))+(firstDone?50:0);
+    firstDone=false;
+    const charCount=(room.currentWord.term).replace(/ /g,'').length;
+    const wpm=Math.round((charCount/5)/(r.time/60));
+    const pRef=db.ref('rooms/'+roomCode+'/players/'+r.playerId);
+    const pSnap=await pRef.once('value');
+    const p=pSnap.val();
+    await pRef.update({score:(p.score||0)+pts,totalTime:(p.totalTime||0)+r.time,wordsTyped:(p.wordsTyped||0)+1,bestWPM:Math.max(p.bestWPM||0,wpm)});
+  }
+
+  // Refresh scoreboard
+  const updatedSnap=await db.ref('rooms/'+roomCode+'/players').once('value');
+  const updatedPlayers=updatedSnap.val()||{};
+  renderHostScoreboard(updatedPlayers);
+
+  document.getElementById('hControls').style.display='flex';
+  document.getElementById('hNextBtn').textContent=room.round>=room.settings.rounds?'See final results':'Next round';
+  roundEnded=false;
+}
+
+function renderHostScoreboard(players){
+  const sorted=Object.entries(players).map(([id,p])=>({...p,id})).sort((a,b)=>(b.score||0)-(a.score||0));
+  const allP=Object.keys(players);
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('hScoreboard').innerHTML=sorted.map((p,i)=>{
+    const pi=allP.indexOf(p.id);
+    return `<div class="score-row ${i===0?'first':''}"><div class="rank">${medals[i]||(i+1)}</div><div class="score-info"><div class="score-name" style="color:${COLORS[pi%COLORS.length]}">${p.name}</div><div class="score-details">${p.wordsTyped||0} words · best ${p.bestWPM||0} WPM</div></div><div class="score-points">${p.score||0}</div></div>`;
+  }).join('');
+}
+
+async function hostShowResults(){
+  cancelAnimationFrame(hostTimerRAF);detachListeners();
+  await db.ref('rooms/'+roomCode+'/phase').set('finished');
+  const snap=await db.ref('rooms/'+roomCode).once('value');
+  const room=snap.val();
+  showScreen('results');
+  document.getElementById('rematchBtn').style.display=role==='host'?'inline-block':'none';
+  renderFinalResults(room);
+}
+
+function renderFinalResults(room){
+  const players=room.players||{};
+  const sorted=Object.entries(players).map(([id,p])=>({...p,id})).sort((a,b)=>(b.score||0)-(a.score||0));
+  const allP=Object.keys(players);
+  const medals=['🥇','🥈','🥉'];
+
+  document.getElementById('podium').innerHTML=sorted.slice(0,3).map((p,i)=>{
+    const pi=allP.indexOf(p.id);
+    return `<div class="podium-spot p${i+1}"><div class="podium-rank">${medals[i]}</div><div class="podium-name" style="color:${COLORS[pi%COLORS.length]}">${p.name}</div><div class="podium-score">${p.score||0} pts</div></div>`;
+  }).join('');
+
+  document.getElementById('finalScoreboard').innerHTML=sorted.map((p,i)=>{
+    const pi=allP.indexOf(p.id);
+    const avgTime=p.wordsTyped>0?((p.totalTime||0)/p.wordsTyped).toFixed(1):'-';
+    return `<div class="score-row ${i===0?'first':''}"><div class="rank">${medals[i]||(i+1)}</div><div class="score-info"><div class="score-name" style="color:${COLORS[pi%COLORS.length]}">${p.name}</div><div class="score-details">${p.wordsTyped||0}/${room.settings.rounds} · avg ${avgTime}s · best ${p.bestWPM||0} WPM</div></div><div class="score-points">${p.score||0}</div></div>`;
+  }).join('');
+
+  // Stats
+  const allResults=room.results?Object.values(room.results).flatMap(r=>Object.values(r)):[];
+  const completed=allResults.filter(r=>r.completed);
+  const fastest=completed.sort((a,b)=>a.time-b.time)[0];
+  const highWPM=[...completed].sort((a,b)=>{
+    const wa=(a.term||'').replace(/ /g,'').length;const wb=(b.term||'').replace(/ /g,'').length;
+    return (wb/5)/(b.time/60)-(wa/5)/(a.time/60);
+  })[0];
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat-card"><div class="stat-value">${room.settings.rounds}</div><div class="stat-label">Total rounds</div></div>
+    <div class="stat-card"><div class="stat-value">${fastest?fastest.time.toFixed(2)+'s':'-'}</div><div class="stat-label">Fastest time${fastest?' ('+fastest.playerName+')':''}</div></div>
+    <div class="stat-card"><div class="stat-value">${Object.keys(players).length}</div><div class="stat-label">Players</div></div>`;
+
+  // Word review
+  const usedWords=room.usedWords||[];
+  const allW=[...WORDS.easy,...WORDS.medium,...WORDS.hard];
+  document.getElementById('reviewGrid').innerHTML=usedWords.map(w=>{
+    const d=allW.find(x=>x.term===w);
+    return d?`<div class="review-item"><div class="term">${d.term}</div><div class="def">${d.def}</div></div>`:'';
+  }).join('');
+}
+
+async function hostRematch(){
+  const snap=await db.ref('rooms/'+roomCode+'/players').once('value');
+  const players=snap.val()||{};
+  for(const id of Object.keys(players)){
+    await db.ref('rooms/'+roomCode+'/players/'+id).update({score:0,totalTime:0,wordsTyped:0,bestWPM:0});
+  }
+  await db.ref('rooms/'+roomCode).update({round:0,usedWords:[],results:null,phase:'playing'});
+  showScreen('hostGame');
+  document.getElementById('hScoreboard').innerHTML='';
+  hostNextRound();
+}
+
+// ============================================================
+//  PLAYER
+// ============================================================
+async function joinGame(){
+  roomCode=document.getElementById('joinCodeInput').value.toUpperCase().trim();
+  playerName=document.getElementById('joinNameInput').value.trim();
+  if(!roomCode||roomCode.length!==4){showError('Enter a 4-character room code.');return}
+  if(!playerName){showError('Enter your name.');return}
+  playerId=genId();
+
+  const snap=await db.ref('rooms/'+roomCode).once('value');
+  if(!snap.exists()){showError('Room not found. Check the code.');return}
+
+  await db.ref('rooms/'+roomCode+'/players/'+playerId).set({name:playerName,score:0,totalTime:0,wordsTyped:0,bestWPM:0});
+
+  showScreen('playerWaiting');
+  // Show players
+  onVal(db.ref('rooms/'+roomCode+'/players'),snap=>{
+    const players=snap.val()||{};
+    document.getElementById('playerWaitingList').innerHTML=Object.values(players).map((p,i)=>`<div class="player-chip"><div class="dot" style="background:${COLORS[i%COLORS.length]}"></div>${p.name}</div>`).join('');
+  });
+
+  // Listen for game start
+  onVal(db.ref('rooms/'+roomCode+'/phase'),snap=>{
+    const phase=snap.val();
+    if(phase==='playing')playerCheckRound();
+    else if(phase==='finished')playerShowResults();
+  });
+}
+
+let playerCurrentRound=0;
+async function playerCheckRound(){
+  const snap=await db.ref('rooms/'+roomCode).once('value');
+  const room=snap.val();
+  if(room.round>playerCurrentRound){
+    playerCurrentRound=room.round;
+    startPlayerRound(room);
+  }
+}
+
+let playerFinished=false;
+async function startPlayerRound(room){
+  playerFinished=false;
+  const word=room.currentWord;
+  const settings=room.settings;
+  showScreen('playerGame');
+  document.getElementById('pRoundBadge').textContent=`Round ${room.round} / ${settings.rounds}`;
+  document.getElementById('pCategory').textContent=word.cat;
+  document.getElementById('pDefinition').textContent=word.def;
+  document.getElementById('pRaceTrack').style.display='flex';
+  document.getElementById('pDoneMsg').style.display='none';
+
+  // Countdown
+  const overlay=document.getElementById('countdownOverlay');
+  const numEl=document.getElementById('countdownNumber');
+  document.getElementById('countdownSub').textContent=word.cat;
+  overlay.style.display='flex';
+  for(let i=3;i>=1;i--){
+    numEl.textContent=i;numEl.style.animation='none';void numEl.offsetWidth;numEl.style.animation='countPulse .5s ease';
+    await new Promise(r=>setTimeout(r,600));
+  }
+  numEl.textContent='GO!';numEl.style.animation='none';void numEl.offsetWidth;numEl.style.animation='countPulse .5s ease';
+  await new Promise(r=>setTimeout(r,400));
+  overlay.style.display='none';
+
+  renderPlayerTarget('',word.term);
+  const input=document.getElementById('pTypeInput');
+  input.value='';input.disabled=false;input.focus();
+
+  const startTime=Date.now();
+
+  // Timer
+  function tick(){
+    if(playerFinished)return;
+    if(settings.timeLimit===0){document.getElementById('pTimer').textContent='∞';requestAnimationFrame(tick);return}
+    const left=Math.max(0,settings.timeLimit-(Date.now()-startTime)/1000);
+    const el=document.getElementById('pTimer');
+    el.textContent=left.toFixed(1)+'s';
+    el.classList.toggle('warning',left<5);
+    if(left<=0){playerSubmit(false,(Date.now()-startTime)/1000);return}
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  input.oninput=function(){
+    if(playerFinished)return;
+    renderPlayerTarget(this.value,word.term);
+    if(this.value.toUpperCase()===word.term.toUpperCase()){
+      playerSubmit(true,(Date.now()-startTime)/1000);
+    }
+  };
+
+  // Listen for round end / next round
+  onVal(db.ref('rooms/'+roomCode+'/round'),snap=>{
+    const newRound=snap.val();
+    if(newRound>playerCurrentRound){
+      playerCurrentRound=newRound;
+      detachListeners();
+      db.ref('rooms/'+roomCode).once('value').then(s=>startPlayerRound(s.val()));
+    }
+  });
+}
+
+async function playerSubmit(completed,time){
+  if(playerFinished)return;playerFinished=true;
+  document.getElementById('pTypeInput').disabled=true;
+  const t=Math.round(time*100)/100;
+  await db.ref('rooms/'+roomCode+'/results/'+playerCurrentRound+'/'+playerId).set({playerId,playerName,completed,time:t});
+  document.getElementById('pRaceTrack').style.display='none';
+  const doneMsg=document.getElementById('pDoneMsg');
+  doneMsg.style.display='block';
+  doneMsg.className='player-done-msg'+(completed?'':' failed');
+  document.getElementById('pTimeResult').textContent=completed?t.toFixed(2)+'s':"Time's up!";
+  document.getElementById('pDoneSub').textContent=completed?'Waiting for other players...':'Better luck next round!';
+}
+
+async function playerShowResults(){
+  detachListeners();
+  const snap=await db.ref('rooms/'+roomCode).once('value');
+  const room=snap.val();
+  showScreen('results');
+  document.getElementById('rematchBtn').style.display=role==='host'?'inline-block':'none';
+  renderFinalResults(room);
+  // Listen for rematch
+  onVal(db.ref('rooms/'+roomCode+'/phase'),snap=>{
+    if(snap.val()==='playing'){playerCurrentRound=0;playerCheckRound()}
+  });
+}
+
+function renderPlayerTarget(typed,target){
+  const el=document.getElementById('pTargetWord');
+  let html='';const ut=typed.toUpperCase(),uw=target.toUpperCase();
+  for(let i=0;i<target.length;i++){
+    if(i<typed.length)html+=ut[i]===uw[i]?`<span class="correct">${target[i]}</span>`:`<span class="wrong">${target[i]}</span>`;
+    else if(i===typed.length)html+=`<span class="current">${target[i]}</span>`;
+    else html+=`<span class="upcoming">${target[i]}</span>`;
+  }
+  el.innerHTML=html;
+}
+
+document.getElementById('joinCodeInput').addEventListener('input',function(){this.value=this.value.toUpperCase()});
+document.getElementById('joinNameInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
+</script>
+</body>
+</html>
